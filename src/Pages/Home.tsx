@@ -9,7 +9,7 @@ import { ShowFeaturedProducts } from "@/components/ShowFeaturedProducts"
 export default function Home() {
   const { t } = useTranslation()
   return (
-    <div>
+    <div className="flex flex-col gap-12 pb-16 sm:gap-20">
       <Landing />
       <CarouselProducts />
       <SliderAlt />

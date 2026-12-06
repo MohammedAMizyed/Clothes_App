@@ -1,0 +1,279 @@
+CLOTHES APP - QUICK REVIEW (2026-12-05)
+=======================================
+
+OVERALL
+-------
+Solid base: React 19 + Vite + TS, React Query for server state, react-hook-form + zod,
+i18n (ar/en with RTL), shadcn/ui components, route guards, shared Layout with <Outlet>.
+TypeScript compiles cleanly and ESLint shows 0 errors (6 minor warnings).
+Main weaknesses: auth handling, error handling, leftover debug code, and missing
+production basics (tests, docs, env config).
+
+Rating: ~6/10 - works as a learning/portfolio project, not production-ready yet.
+
+
+ISSUES (and why they matter)
+----------------------------
+1. File-name casing mismatch: Login.tsx vs LogIn.tsx  [HIGH]
+   - Git tracks "src/Pages/Login.tsx" but the file on disk / import in App.tsx is "LogIn".
+   - Windows ignores case, so it works locally. Linux (Netlify, Vercel, CI) is
+     case-sensitive -> the build fails with "cannot find module ./Pages/LogIn".
+   - Fix: git mv src/Pages/Login.tsx src/Pages/Tmp.tsx && git mv src/Pages/Tmp.tsx src/Pages/LogIn.tsx
+
+2. Token sent even when missing  (src/axios.ts)
+   - Always sets "Authorization: Bearer null" when logged out. Only set it if a token exists.
+
+3. No 401 / expired-token handling
+   - No response interceptor. If the token expires, the user stays "logged in"
+     (RequireAuth only checks that localStorage has *some* token) and every request fails.
+   - Fix: response interceptor -> on 401 remove token, clear cache, redirect to /login.
+
+4. Logout doesn't clear cached user data  (Header.tsx)
+   - invalidateQueries() refetches, but the old user's cart/profile stays in cache.
+     Use queryClient.clear() on logout.
+
+5. Route guards read localStorage directly in render
+   - Not reactive: login/logout in another tab or token removal doesn't re-render.
+     Better: an AuthContext (or useMe query) as the single source of truth.
+   - RequireAuth should pass `replace` and remember the original location
+     (state={{ from: location }}) so the user returns there after login.
+
+6. Error handling is just console.log
+   - ProductCard, ProductDetails, EditMyData, EditAddresses: onError -> console.log.
+     Users get no feedback. You already have TostContext - use it for errors.
+
+7. Leftover debug logs (~15 console.log calls)
+   - useMe.ts logs the full user response on every fetch (leaks personal data in console).
+   - Remove all before shipping.
+
+8. Cache invalidation too broad
+   - useRemoveProductFromCart: invalidateQueries({}) refetches EVERYTHING.
+     Target the cart key only (e.g. { queryKey: ["cart"] }).
+   - useAddToCart has no onSuccess invalidation -> cart badge/page can be stale.
+
+9. Hard-coded API URL  (src/axios.ts)
+   - Move to .env: VITE_API_URL. Makes dev/staging/prod switching possible.
+
+10. Wrong folder for EditAddresses
+   - src/Pages/EditAddresses.tsx is a component used inside MyAddresses, not a page/route.
+     Same for PrivacyPolicy.tsx: it exists but has no route (dead page).
+
+11. Lint warnings
+   - Unused eslint-disable directives (Header, ProductCard, ShowFeaturedProducts).
+   - Header.tsx useEffect missing 'i18n' dependency.
+   - Disabling rules-of-hooks in ShowFeaturedProducts is a red flag - check why it was needed.
+
+12. Naming / typos (readability)
+   - useSizeing, useResentProducts, feathered_response, siginup_response,
+     updataQuantity_response, Tost/TostContext, ProductDetailsCaroselCol/Carosul,
+     cartRow.tsx / tableCart.tsx (lowercase component files), "Pages" vs "components" casing.
+   - Duplicate-looking components: Slider/SliderAlt/SwiperSpace/ShowCarousel/products-carousel,
+     QuantityButton/QuantitySelector, Size/ProductSizes. Consolidate.
+   - Both swiper and embla-carousel are installed - pick one (bundle size).
+
+13. Routing details
+   - "/" and "/home" render the same page - redirect /home -> / instead.
+   - /sizing is outside Layout (no header/footer) - intentional?
+
+14. Direction set on a wrapper div (App.tsx)
+   - Better to set document.documentElement.dir and lang so the whole page,
+     portals (popover/tooltip) and scrollbars follow RTL.
+
+15. ReactQueryDevtools always mounted
+   - It's tree-shaken in prod, fine - but QueryClient has no defaults
+     (staleTime, retry). Every 401/404 retries 3 times by default.
+
+
+WHAT'S MISSING
+--------------
+- Tests (none at all): add Vitest + React Testing Library, at least for hooks and auth flow.
+- README: still the Vite template. Add project description, setup, env vars, screenshots.
+- .env / .env.example for API URL.
+- Checkout / order flow (cart exists, no checkout/payment page).
+- Search and filtering/sorting/pagination on Products.
+- Loading skeletons & empty states consistently (empty cart, no favorites, no results).
+- Global Error Boundary (a render crash = blank white screen).
+- Forgot-password / reset-password.
+- Lazy-loaded routes (React.lazy + Suspense) to reduce initial bundle.
+- Accessibility pass: alt text, aria-labels on icon buttons (like, quantity +/-), focus states.
+- SEO/meta: page titles per route, meta description, favicon/manifest.
+- CI (GitHub Actions: lint + typecheck + build) - would have caught issue #1.
+- Prettier config / pre-commit hook (husky + lint-staged).
+
+
+TOP 5 TO DO FIRST
+-----------------
+1. Fix Login/LogIn casing in git (deploy blocker).
+2. Add 401 interceptor + only send token if present + queryClient.clear() on logout.
+3. Replace console.log error handlers with toasts; remove debug logs.
+4. Move API URL to .env.
+5. Write a real README and add a basic CI workflow.
+
+
+=======================================================
+HOME PAGE - FORMATTING & DESIGN FIXES (applied)
+=======================================================
+Verified after changes: tsc OK, eslint OK (0 problems on changed files), vite build OK.
+Not checked visually in a browser - please run `npm run dev` and look at mobile + desktop.
+
+Home.tsx
+- Sections wrapped in a flex column with consistent spacing (gap-12 mobile / gap-20 desktop)
+  instead of each section using its own random margins.
+
+Landing.tsx (hero)
+- Removed the huge mt-28 top gap; now mt-4 / sm:mt-8.
+- Text block is now a centered flex overlay (was absolute + translate with fixed widths
+  w-[340px]/w-[493px]/w-[893px] that overflowed on some screens).
+- Title was `sm:text-right` -> broke alignment in English (LTR). Now centered in both languages.
+- Two duplicated buttons (one for mobile, one for desktop, full of `!important` classes)
+  merged into ONE responsive button. Uses <Button asChild><Link/></Button> so there is
+  no invalid <button> inside <a>.
+- Mobile hero height h-screen -> 70vh (content below was hidden).
+- Floating cart button: was `absolute` with no positioned parent (landed in random spots)
+  -> now `fixed` bottom-left, z-40, with aria-label.
+- Cart badge: spinner no longer rendered as a <div> inside a <span> next to the number;
+  shows spinner while loading, otherwise the count (0 when empty).
+- h3 -> p for the description (correct heading order).
+
+products-carousel.tsx (category carousel)
+- BUG: images used string paths "../../src/assets/..." -> they 404 after `npm run build`
+  (src/ doesn't exist in dist). Now imported so Vite bundles them.
+- Fixed pixel sizes (w-[95px] h-[145px] / w-[340px] h-[400px]) replaced by
+  w-full + aspect-[3/4] -> cards fill their slot, no gaps.
+- Responsive slides: 2 per view mobile, 3 tablet, 4 desktop (was always 4 -> tiny on phones).
+- Removed duplicated mobile/desktop markup and the 8px text; whole card is now one link
+  with a hover zoom effect. Real alt text instead of "img". Removed unused Card wrapper
+  and the commented-out prev/next buttons.
+
+ShowCarousel.tsx + ShowFeaturedProducts.tsx -> new shared ProductSection.tsx
+- The two files were 95% identical; now both use ProductSection (only the data hook differs).
+- BUG: each CarouselItem was wrapped in <div key=...>, so the basis-1/3 / basis-1/4 widths
+  did nothing and slides had wrong sizes. Key moved onto CarouselItem, wrapper removed.
+- Removed the extra gap-2/ml-2 that fought the carousel's own spacing.
+- Loading: "Loading..." big h1 -> skeleton cards.
+- Error: no longer shown at the same time as an empty carousel; proper message.
+- Heading h3 -> h2, sizes normalised; "see more" link has hover state.
+- Removed the bogus eslint-disable rules-of-hooks comments (no longer needed).
+
+SliderAlt.tsx
+- Removed 3 empty nested <div>s and a stray {" "}; h1 -> h2 (only one h1 per page);
+  readable mobile font sizes (text-[10px] -> text-sm).
+
+Size.tsx (sizing banner)
+- Removed invalid class `not-[]:`; centered with flex instead of translate;
+  h1 -> h2; mobile height 261px -> 320px so the button fits;
+  Button asChild + Link (no <button> inside <a>), `!important` classes removed.
+- Removed outer my-10 (spacing now comes from Home).
+
+Not changed (still to do)
+- ProductCard.tsx, SwiperSpace.tsx, Header/Footer were not touched.
+- Colors are still hard-coded hex (#FF914C, #FFFCF9, #1A1A1A) in many files - move them
+  to Tailwind theme tokens in index.css (e.g. --color-brand) for consistency.
+- src/index.css has your own uncommitted change (`!important` on input box-shadow) - left as is.
+
+
+=======================================================
+WHY PRODUCTS ARE NOT LOADING (investigated 2026-12-05)
+=======================================================
+Root cause: the backend server is DOWN - not a frontend bug.
+- Tested directly with curl:
+    GET https://e-commerc-api-xtc1.onrender.com/api/v1/products/recent   -> HTTP 503
+    GET https://e-commerc-api-xtc1.onrender.com/api/v1/products/featured -> HTTP 503
+  Response body: "Service Suspended - This service has been suspended by its owner."
+- This is a Render.com message: the service was suspended from the Render dashboard
+  (manually, unpaid/free-tier limits, or account issue). It is NOT the normal free-tier
+  "sleep" (that just responds slowly, ~30-60s, then works).
+- Every API call (products, cart, login, favorites, profile) fails for the same reason.
+- The home-page refactor did not change any data hooks (useRecentProduct, useFeatured,
+  src/axios.ts) - the requests, URLs and query keys are exactly as before.
+
+How to fix
+1. Log in to dashboard.render.com -> open the "e-commerc-api" service -> Resume / check billing.
+   If the API belongs to someone else (course/teacher), ask them to resume it or give a new URL.
+2. If the URL changes, update baseURL in src/axios.ts (better: VITE_API_URL in .env - see issue #9).
+3. React Query retries failed requests 3 times, so the skeleton shows a few seconds before
+   the error message appears - consider retry: 1 in the QueryClient defaults (issue #15).
+
+
+=======================================================
+HEADER - DESIGN IMPROVEMENTS & BUG FIXES (applied)
+=======================================================
+Files: src/components/Header.tsx (rewritten), src/i18n.tsx
+Verified: tsc OK, eslint 0 problems, vite build OK. Not checked visually in a browser.
+
+Bugs fixed
+- Language switch refetched with the OLD language: invalidateQueries() ran before
+  changeLanguage(), so the API got the previous Accept-Language. Now: await changeLanguage, then invalidate.
+- Language reset to Arabic on every reload -> choice saved in localStorage ("lang").
+- <html dir/lang> never set -> popovers/tooltips (rendered outside the RTL wrapper div)
+  were always LTR. i18n.tsx now updates document.documentElement on language change.
+- Invalid HTML: <button> inside <a> (Link > Button) and button inside button
+  (TooltipTrigger > span inside Link). Now Button asChild / TooltipTrigger asChild.
+- Language toggle was a <span onClick> -> not keyboard accessible. Now a real <button>.
+- Typo class "font- bold" (did nothing) removed.
+- Search box did nothing (no state, no submit). Now a <form role="search">: Enter or the icon
+  navigates to /products?search=<text>.
+  TODO: Products.tsx still ignores ?search= (useSearchParams is commented out) - needs
+  backend param or client-side filtering there.
+- Logout: now also queryClient.clear() so the next user doesn't see cached data.
+- Mobile menu stayed open after tapping a link -> menu is controlled and closes on click.
+- Popover positioned with hard-coded "-left-30"/"-left-40" hacks per language ->
+  replaced with Radix align="end" + sideOffset (works in both directions).
+- Removed no-op useEffect (changeLanguage to the same language) and unused eslint-disable
+  comments; duplicated menu markup (desktop + mobile) now shared.
+
+Design changes
+- Header is now `sticky` at the top (stays visible on scroll) with a slightly translucent
+  blurred background, instead of `-mb-21` negative margin that overlapped the page.
+- Mobile menu now includes the search box and Favorites link (were desktop-only).
+- Consistent 40-44px tap targets, hover states, rounded icons, logout in red, menu items
+  with icons and proper start-alignment (text-start works for both RTL/LTR).
+- Search uses logical padding (ps/pe) so the icon sits on the correct side in RTL and LTR.
+
+Side effect to check
+- Because the header no longer overlaps the page, pages that used a big top margin to
+  make room for it may now have extra space (e.g. Profile.tsx `sm:mt-20`). Adjust if it
+  looks too spaced.
+
+
+=======================================================
+VERIFICATION + CAROUSEL SPACING FIX
+=======================================================
+- Verified in headless Chrome (desktop 1400px + real mobile 400px viewport) that the dev
+  server renders the NEW code: <header class="sticky ...">, fixed cart button, centered hero.
+- Fixed: carousel cards touching / first card cut off. The project's ui/carousel.tsx
+  CarouselItem has no padding (pl-0) but CarouselContent still has -ml-4. Now
+  products-carousel.tsx and ProductSection.tsx use symmetric spacing
+  (content -mx-1.5 / sm:-mx-2, items px-1.5 / sm:px-2) - works in RTL and LTR.
+  ui/carousel.tsx itself was not changed (other pages use it).
+- No horizontal overflow on mobile (scrollWidth = 400 at 400px).
+
+
+=======================================================
+HEADER v2 - NAME, EFFECTS, DESIGN POLISH
+=======================================================
+Files: src/components/Header.tsx, public/locales/{ar,en}/translation.json
+Verified: tsc OK, eslint 0 problems, screenshots in headless Chrome (desktop + 400px mobile menu open).
+
+Name
+- New translation keys header.greeting / header.welcome:
+    ar: "أهلاً، محمد" / "مرحباً بك في واحة الزين"
+    en: "Hi, Mohammed" / "Welcome to Wahat Al-Zain"
+- Desktop (lg+): avatar circle with initial (م / M), green online dot, gradient name text,
+  next to the account buttons. Tablet: shown inside the profile menu.
+- Mobile: gradient name next to the logo + full greeting card at the top of the ☰ menu.
+- To change the name: edit header.greeting in both translation.json files.
+
+Effects
+- Header slides/fades in on page load (tw-animate-css: animate-in slide-in-from-top).
+- On scroll (>16px): header gets compact (less padding, smaller logo), translucent blurred
+  background, orange glow shadow, and an orange accent line grows under it.
+- Language globe icon rotates 180° on hover; heart icon scales up on hover.
+- Icon buttons lift on hover and press down on click (active:scale-95).
+- Menu items slide in slightly and turn orange on hover; logout turns red.
+- Search: focus ring glow in brand orange, icon grows on focus.
+- "New account" button: orange gradient + light "shine" sweep on hover; both buttons lift on hover.
+- Profile avatar: orange ring on hover. Mobile ☰ icon rotates when the menu opens.
+
+Fixes in this round
+- Logout hover no longer turns the text orange (stays red).

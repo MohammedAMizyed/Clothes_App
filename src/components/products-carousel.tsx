@@ -1,103 +1,63 @@
 import { useTranslation } from "react-i18next"
 import { Button } from "./ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel"
 import { Link } from "react-router-dom"
+// Imported (not string paths) so Vite bundles them - "../../src/assets/..." breaks in production.
+import img1 from "../assets/2d1972ff4929dbf8abc101328c5a2d4d29085e61 (1).jpg"
+import img2 from "../assets/5bca1585016a940aab1ba1adf8f2f2eb34ed41d6 (1).jpg"
+import img3 from "../assets/9dec17673afe033eacc3cfa62dc435f0f02432fd (1).jpg"
+import img4 from "../assets/70ecfa26776f7e24647dad77d130671d8cb3e762 (1).jpg"
+import img5 from "../assets/f86d3f4a53e2edee6fee0e4be6886c2b65edb4ef (1).jpg"
 
 export function CarouselProducts() {
   const { t } = useTranslation()
-  type imgesTypes = {
-    id: number
-    url: string
-    ptn: string
-    title: string
-  }
-  const imges: imgesTypes[] = [
-    {
-      id: 0,
-      url: "../../src/assets/2d1972ff4929dbf8abc101328c5a2d4d29085e61 (1).jpg",
-      title: t("carousel.title"),
-      ptn: t("carousel.ptn"),
-    },
-    {
-      id: 1,
-      url: "../../src/assets/5bca1585016a940aab1ba1adf8f2f2eb34ed41d6 (1).jpg",
-      title: t("carousel.title2"),
-      ptn: t("carousel.ptn"),
-    },
-    {
-      id: 2,
-      url: "../../src/assets/9dec17673afe033eacc3cfa62dc435f0f02432fd (1).jpg",
-      title: t("carousel.title3"),
-      ptn: t("carousel.ptn"),
-    },
-
-    {
-      id: 5,
-      url: "../../src/assets/70ecfa26776f7e24647dad77d130671d8cb3e762 (1).jpg",
-      title: t("carousel.title4"),
-      ptn: t("carousel.ptn"),
-    },
-    {
-      id: 6,
-      url: "../../src/assets/f86d3f4a53e2edee6fee0e4be6886c2b65edb4ef (1).jpg",
-      title: t("carousel.title5"),
-      ptn: t("carousel.ptn"),
-    },
+  const categories = [
+    { id: 1, url: img1, title: t("carousel.title") },
+    { id: 2, url: img2, title: t("carousel.title2") },
+    { id: 3, url: img3, title: t("carousel.title3") },
+    { id: 4, url: img4, title: t("carousel.title4") },
+    { id: 5, url: img5, title: t("carousel.title5") },
   ]
+
   return (
-    <Carousel
-      opts={{
-        align: "start",
-      }}
-      className="w-full container m-auto  "
-    >
-      <CarouselContent className="select-none mt-10 mx-1 sm:mx-7  ">
-        {imges.map((box) => (
-          <CarouselItem key={box.id} className="basis-1/4  ">
-            <div className="p-2">
-              <Card>
-                <CardContent className="p-0  relative cursor-pointer ">
-                  <img
-                    className="object-cover sm:h-[400px] h-[145px] sm:w-[340px] w-[95px]"
-                    src={box.url}
-                    alt="img"
-                  />
-                  <div className="absolute inset-0 bg-black/40"></div>
-                  <div className="hidden sm:block absolute text-center top-[50%] left-[50%] transform-[translate(-50%,-50%)]">
-                    <p className="text-white sm:text-[30px] font-medium mb-2">
-                      {box.title}
-                    </p>
-                    <Link to={"/products"}>
-                      <Button className="bg-[#FFFCF9] rounded-[16px] hover:bg-[#e8e6e6] cursor-pointer hover:myShadow text-[#FF914C] sm:text-[20px] py-6 px-5  font-semibold">
-                        {box.ptn}
-                      </Button>
-                    </Link>
-                  </div>
-                  <div className="sm:hidden block absolute text-center top-[50%] left-[50%] transform-[translate(-50%,-50%)]">
-                    <p className="text-[#FFFCF9] text-[8px] font-bold mb-2 ">
-                      {box.title}
-                    </p>
-                  </div>
-                  <div className="sm:hidden block absolute text-center -top-2 left-0 ">
-                    <Link to={"/products"}>
-                      <Button className="bg-[#FFFCF9] rounded-br-[40px] w-[62px] h-[17px] rounded-tl-[8px] text-[8px] hover:bg-[#e8e6e6] cursor-pointer text-[#FF914C]  muShadow   font-semibold">
-                        {box.ptn}
-                      </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </CarouselItem>
-        ))}
-      </CarouselContent>
-      {/* <CarouselPrevious className="ml-10" />
-      <CarouselNext className="mr-1.5" /> */}
-    </Carousel>
+    <section className="container mx-auto px-4">
+      <Carousel opts={{ align: "start" }} className="w-full">
+        <CarouselContent className="-mx-1.5 select-none sm:-mx-2">
+          {categories.map((box) => (
+            <CarouselItem
+              key={box.id}
+              className="basis-1/2 px-1.5 sm:basis-1/3 sm:px-2 lg:basis-1/4"
+            >
+              <Link
+                to="/products"
+                className="group relative block overflow-hidden rounded-2xl"
+              >
+                <img
+                  className="aspect-[3/4] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  src={box.url}
+                  alt={box.title}
+                />
+                <div className="absolute inset-0 bg-black/40" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-3 text-center">
+                  <p className="text-sm font-bold text-[#FFFCF9] sm:text-[26px] sm:font-medium">
+                    {box.title}
+                  </p>
+                  <Button
+                    asChild
+                    className="h-auto rounded-2xl bg-[#FFFCF9] px-4 py-1.5 text-xs font-semibold text-[#FF914C] hover:bg-[#e8e6e6] sm:px-5 sm:py-3 sm:text-lg"
+                  >
+                    <span>{t("carousel.ptn")}</span>
+                  </Button>
+                </div>
+              </Link>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
+    </section>
   )
 }

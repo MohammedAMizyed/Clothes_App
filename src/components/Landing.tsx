@@ -5,60 +5,54 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 import { useCart } from "@/hooks/useMyCart"
 import { Loader2 } from "lucide-react"
+
 export default function Landing() {
   const { data: myCart, status } = useCart()
   const { t } = useTranslation()
+  const totalItems = myCart?.data.paymentSummary.totalItems
+
   return (
-    <div className="sm:container m-auto mt-28">
-      <div className="sm:mt-5 ">
-        <div className="relative sm:rounded-3xl sm:max-w-[1470px]  m-auto overflow-hidden">
-          <img
-            className="w-full sm:h-[720px] h-screen object-cover"
-            src={landingImg}
-            alt="landingImg"
-          />
-          <div className="absolute inset-0 pointer-events-none bg-linear-to-b from-black/10 via-black/35 to-black/70"></div>
+    <section className="mx-auto mt-4 w-full sm:container sm:mt-8 sm:px-4">
+      <div className="relative mx-auto overflow-hidden sm:max-w-[1470px] sm:rounded-3xl">
+        <img
+          className="h-[70vh] w-full object-cover sm:h-[720px]"
+          src={landingImg}
+          alt={t("landing.title")}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/10 via-black/35 to-black/70" />
 
-          <div className="absolute top-[50%] left-[50%]  transform-[translate(-50%,-50%)]  ">
-            <h1 className="sm:text-[50px] sm:w-[493px] lg:w-[893px] w-[340px] text-[18px]  font-extrabold text-center sm:text-right  text-white ">
-              {t("landing.title")}
-            </h1>
-            <h3 className="sm:text-[20px] text-[12px] text-center font-medium  text-[#FFFCF9] my-5 ">
-              {t("landing.description")}
-            </h3>
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <h1 className="max-w-[900px] text-2xl font-extrabold leading-tight text-white sm:text-[50px]">
+            {t("landing.title")}
+          </h1>
+          <p className="mt-4 max-w-[700px] text-sm font-medium text-[#FFFCF9] sm:mt-6 sm:text-[20px]">
+            {t("landing.description")}
+          </p>
 
-            <Link to="/products">
-              <Button
-                className="cursor-pointer hover:bg-white  uppercase! sm:flex! hidden! mt-15!  pb-10! text-[18px]! font-normal! py-6!  px-10! mx-auto! w-fit! rounded-2xl! text-[#FF914C] bg-[#FFFCF9]"
-                variant="default"
-              >
-                {t("landing.btn")}
-              </Button>
-            </Link>
-            <Link to={"/products"}>
-              <Button
-                className="cursor-pointer hover:bg-white  uppercase! sm:hidden! mt-5! text-[12px]! font-normal! py-6! px-15! mx-auto flex text-center w-fit! rounded-2xl! bg-white! text-[#FF914C]!"
-                variant="default"
-              >
-                {t("landing.btn")}
-              </Button>
-            </Link>
-          </div>
+          <Button
+            asChild
+            className="mt-6 h-auto rounded-2xl bg-[#FFFCF9] px-10 py-3 text-sm font-medium uppercase text-[#FF914C] hover:bg-white sm:mt-10 sm:py-4 sm:text-[18px]"
+          >
+            <Link to="/products">{t("landing.btn")}</Link>
+          </Button>
         </div>
-        <Link to={"/shoppingCart"}>
-          <div className="absolute cursor-pointer sm:bottom-[-120px] bottom-20 left-5 rounded-[50%] sm:left-[30px] myShadow p-3 bg-[white]">
-            <img src={cardIcon} alt="cardIcon" />
-            <span className="absolute -top-1 left-9 bg-[#FF914C] px-2 py-1 text-[10px] rounded-2xl font-bold text-white myShadow">
-              {myCart?.data.paymentSummary.totalItems}
-              {status === "pending" && (
-                <div className="flex justify-center ">
-                  <Loader2 className="animate-spin size-4.5 " />
-                </div>
-              )}
-            </span>
-          </div>
-        </Link>
       </div>
-    </div>
+
+      {/* Floating cart button */}
+      <Link
+        to="/shoppingCart"
+        aria-label="Shopping cart"
+        className="myShadow fixed bottom-6 left-5 z-40 rounded-full bg-white p-3 transition-transform hover:scale-105 sm:left-8"
+      >
+        <img src={cardIcon} alt="" />
+        <span className="myShadow absolute -right-1 -top-1 flex min-w-6 items-center justify-center rounded-full bg-[#FF914C] px-1.5 py-0.5 text-[10px] font-bold text-white">
+          {status === "pending" ? (
+            <Loader2 className="size-3 animate-spin" />
+          ) : (
+            (totalItems ?? 0)
+          )}
+        </span>
+      </Link>
+    </section>
   )
 }

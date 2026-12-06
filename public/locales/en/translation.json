@@ -140,7 +140,9 @@
     "eearch": "Find your model....",
     "search": "Find your model....",
     "btn1": "new account",
-    "btn2": "my account"
+    "btn2": "my account",
+    "greeting": "Hi, Mohammed",
+    "welcome": "Welcome to Wahat Al-Zain"
   },
   "landing": {
     "btn": "Shop Now",
