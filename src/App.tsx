@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next"
 import ProductDetails from "./Pages/ProductDetails"
 import ShoppingCart from "./Pages/ShoppingCart"
 import Error from "./Pages/Error"
-import RequireAuth from "./components/RequireAuth"
 import PublicRoute from "./components/PublicRoute"
 import Favorite from "./Pages/Favorite"
 import Profile from "./Pages/Profile"
@@ -24,50 +23,15 @@ function App() {
         <Route element={<Layout />}>
           <Route element={<Home />} index />
           <Route element={<Home />} path="home" />
-          <Route
-            element={
-              <RequireAuth>
-                <Products />
-              </RequireAuth>
-            }
-            path="/products"
-          />
-          <Route
-            element={
-              <RequireAuth>
-                <ProductDetails />
-              </RequireAuth>
-            }
-            path="/products/:id"
-          />
-          <Route
-            element={
-              <RequireAuth>
-                <ShoppingCart />
-              </RequireAuth>
-            }
-            path="/shoppingCart"
-          />
-          <Route
-            element={
-              <RequireAuth>
-                <Favorite />
-              </RequireAuth>
-            }
-            path="/favorite"
-          />
+          <Route element={<Products />} path="/products" />
+          <Route element={<ProductDetails />} path="/products/:id" />
+          <Route element={<ShoppingCart />} path="/shoppingCart" />
+          <Route element={<Favorite />} path="/favorite" />
           <Route
             element={<ReplacementAccording />}
             path="/replacementAccording"
           />
-          <Route
-            element={
-              <RequireAuth>
-                <Profile />
-              </RequireAuth>
-            }
-            path="/profile"
-          />
+          <Route element={<Profile />} path="/profile" />
         </Route>
 
         <Route
@@ -87,14 +51,7 @@ function App() {
           path="/login"
         />
 
-        <Route
-          element={
-            <RequireAuth>
-              <Sizing />
-            </RequireAuth>
-          }
-          path="/sizing"
-        />
+        <Route element={<Sizing />} path="/sizing" />
 
         <Route element={<Error />} path="*" />
       </Routes>
