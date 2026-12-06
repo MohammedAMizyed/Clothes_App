@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
+import { ChevronLeft } from "lucide-react"
 import likeIcon from "../assets/like.svg"
 import {
   Carousel,
@@ -28,16 +29,17 @@ export default function ProductSection({ title, data, isLoading, error }: Props)
   const { t } = useTranslation()
 
   return (
-    <section className="container mx-auto max-w-[1350px] px-4">
+    <section className="container mx-auto px-4">
       <div className="mb-4 flex items-center justify-between gap-4 sm:mb-6">
-        <h2 className="text-lg font-bold text-[#1A1A1A] sm:text-[36px]">
+        <h2 className="relative pb-2 text-xl font-bold text-[#1A1A1A] after:absolute after:start-0 after:bottom-0 after:h-1 after:w-12 after:rounded-full after:bg-[#FF914C] sm:text-[34px]">
           {title}
         </h2>
         <Link
           to="/products"
-          className="shrink-0 text-sm text-[#006FFF] underline underline-offset-4 hover:opacity-80 sm:text-base"
+          className="group flex shrink-0 items-center gap-1 rounded-full border border-[#e3d3bf] px-4 py-1.5 text-sm font-semibold text-[#c2641f] transition-all hover:border-[#FF914C] hover:bg-[#FF914C] hover:text-white sm:text-base"
         >
           {t("shop.seeMore")}
+          <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
         </Link>
       </div>
 

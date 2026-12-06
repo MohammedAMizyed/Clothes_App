@@ -455,3 +455,128 @@ PrivacyPolicy.tsx      | لا يوجد Route | -    | الصفحة موجودة 
 3. replace + حفظ الصفحة الأصلية في RequireAuth.
 4. جعل /products و /products/:id عامة، وطلب تسجيل الدخول فقط عند السلة/المفضلة.
 5. Route أب واحد للصفحات المحمية في App.tsx.
+
+
+=======================================================
+DATABASE / API PROBLEM - CHECKED AGAIN (2026-12-06)
+=======================================================
+Answer: the problem is the SERVER (the backend on Render), NOT your code or your computer.
+- Every endpoint returns HTTP 503 "Service Suspended - suspended by its owner":
+    /  /api/v1/products  /api/v1/lists/categories  /api/v1/lists/sizes  /api/v1/auth/me
+- Render response header:  x-render-routing: suspend-by-user
+  -> the service was suspended from the Render account that owns it. It will not come
+     back by itself and nothing in the frontend can fix it.
+- Proof the frontend is fine: I loaded the products page with fake API data (intercepted in
+  headless Chrome) and products, categories, sizes, search and filters all render.
+
+What YOU need to do
+1. If you own the backend: dashboard.render.com -> service "e-commerc-api" -> Resume
+   (check Billing / free-tier hours if it was suspended automatically).
+2. If someone else owns it (teacher/course/teammate): ask them to resume it or send a new URL.
+3. New URL / local backend? Create a file `.env` in the project root:
+       VITE_API_URL=https://your-new-api.com/api/v1
+   then restart `npm run dev`. (.env.example added as a template.)
+
+Changes made for this
+- src/axios.ts: baseURL now reads VITE_API_URL (falls back to the old URL); 20s timeout;
+  "Authorization" header only sent when a token exists (no more "Bearer null").
+- src/main.tsx: React Query retry 1 (was 3) + no refetch on window focus -> errors show
+  in ~2s instead of ~10s when the server is down.
+- .env.example created; .gitignore now ignores .env / .env.local.
+
+
+=======================================================
+PRODUCTS / CATEGORIES PAGE (src/Pages/Products.tsx) - REWRITTEN
+=======================================================
+Verified: tsc OK, eslint OK, screenshots with mock data (desktop 1400px + mobile 400px).
+
+Bugs fixed
+- Mobile product cards had NO `id` -> every card linked to /products/undefined and the
+  like button did nothing. Now one shared grid with id.
+- Price shown differently on mobile (t(item.price)) and desktop ("UAE"+"100", no space).
+  Now "100 درهم" everywhere, same as home.
+- Hero title was positioned with absolute top-[100px]/[40%] hacks that depended on the old
+  overlapping header -> now centered over the image.
+- Breadcrumb "Home > Products" was hard-coded English; arrow flipped with flex-row-reverse.
+  Now translated + arrow flips automatically in RTL. Arabic "home" fixed: "بيت" -> "الرئيسية".
+- Wrong empty message: "no products in this size" showed even when only a category was
+  selected. Now: plus-size / size / category / generic message, each correct.
+- "Add my size" on mobile did nothing; desktop opened a fake form (DeterminationSize) with
+  no submit. Both now link to the real /sizing page.
+- "Our exclusive offers" checkbox did nothing (no API filter) -> removed.
+- Header search (?search=) was ignored -> products are now filtered by name.
+- useEffect that set state on mount (lint-disabled) removed; typo class rounded-[opx] removed.
+- Category names were passed through t() (server data as translation key) -> shown directly.
+
+Design
+- Filters ~250 lines duplicated for desktop & mobile -> ONE filter panel used in both.
+- Desktop: sticky sidebar card. Mobile/tablet: "Filter by" button opens the panel
+  (with a dot when filters are active) + "Show results" button.
+- Categories and sizes are pill chips (orange when selected) instead of radio buttons.
+- "Clear filters" button, product count, skeleton loading, error box with "Try again".
+- Responsive grid: 2 columns mobile, 3 desktop.
+- Filters saved in the URL: /products?category=2&size=3&plus=1&search=abaya
+  -> shareable links, browser back works, usable in marketing campaigns/ads.
+
+ProductCard.tsx
+- Image had fixed sizes (120px/145px mobile, 339px desktop) that didn't fill the card ->
+  now full width, 3:4 ratio, zoom on hover, real alt text. Removed unused useLocation.
+
+Now unused (safe to delete): src/components/AccordionComponent.tsx, DeterminationSize.tsx
+New translation keys: shopping.products/clear/results/searchFor/noResults/showResults/
+  allCategories/retry (ar + en).
+
+
+=======================================================
+HOME PAGE v2 + LANDING + FOOTER - POLISH (2026-12-06)
+=======================================================
+Verified: tsc OK, eslint OK, vite build OK, screenshots with mock data
+(desktop 1400px + mobile 400px, top and bottom of the page).
+
+Landing / hero (src/components/Landing.tsx)
+- New "مجموعة الموسم الجديد" pill above the title (glass effect).
+- Two buttons: "تسوق الآن" (solid) + "اكتشفي مقاسك" (glass outline -> /sizing).
+- Text fades/slides in on load; hero image does a slow zoom-out (Ken Burns, 8s).
+  Animation is disabled for users with "reduce motion" turned on.
+- NEW perks bar overlapping the bottom of the hero: sizes S-12XL, fast delivery,
+  easy exchange, secure payment (lucide icons, hover animation). 2x2 on mobile, 4 on desktop.
+- Arabic texts fixed: title had line-break garbage ("\n   \n"); description now addresses
+  women (تسوّقي / ستجدين) consistent with the rest of the site.
+
+Size banner (Size.tsx)
+- Now inside the container with rounded corners (matches the hero), ruler icon,
+  slow zoom on hover, bigger CTA with shadow.
+
+Product rows (ProductSection.tsx)
+- Title gets an orange underline accent; "see more" is a pill button with an arrow
+  (arrow flips for English). Removed max-w-[1350px] so rows line up with other sections.
+
+Swiper section (SwiperSpace.tsx)
+- initialSlide={2} so the coverflow starts centered instead of leaving the left side empty.
+
+Footer (src/components/Footer.tsx) - rewritten
+- 4 columns on desktop (brand+about+social / categories / quick links / contact),
+  stacked on mobile. Orange accent strip on top. Bottom bar with © and "back to top".
+- Categories are now LINKS to /products?category=<id> (filters the products page).
+- New quick links: all products, size guide, favorites, exchange policy.
+- Email and phone are clickable (mailto: / tel:); phone wrapped in <bdi dir="ltr"> so the
+  number isn't reversed in Arabic.
+- Copyright year is automatic: "© {{year}}" (was hard-coded "@2025").
+- Social icons: hover lift. Third icon is TikTok (was named LinkedIn).
+  TODO: add the real profile URLs in the `socials` array (currently not links).
+- About text Arabic typos fixed (بيت الاناقة والراحية / تسويق / سلسلة -> correct wording).
+- Category names no longer passed through t().
+
+Bugs found and fixed while doing this
+- index.css has a GLOBAL rule `li span { position:absolute; width:4px; height:4px;
+  background:black }` - it turned every <span> inside any <li> into a black dot
+  (that's why the phone number disappeared). Footer now avoids spans inside <li>.
+  Same for `li { right: 20px }` (undone with static! right-auto!).
+  -> Recommend scoping those rules to the one page that needs them (e.g. .policy-list li).
+- index.css `.container { padding: 0 20px !important }` overrides any vertical padding put on
+  a .container element -> footer padding moved to a wrapper div.
+- "exchangePolicy" translation key is an object, not text -> new key footer.exchange.
+
+New translation keys (ar + en): landing.eyebrow, landing.btn2, perks.*, footer.quickLinks,
+footer.products, footer.sizeGuide, footer.favorites, footer.followUs, footer.copy,
+footer.backToTop, footer.exchange.

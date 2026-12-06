@@ -27,6 +27,7 @@ export default function SwiperSpace() {
         centeredSlides
         slidesPerView="auto"
         spaceBetween={20}
+        initialSlide={2}
         modules={[EffectCoverflow]}
         coverflowEffect={{
           rotate: 0,

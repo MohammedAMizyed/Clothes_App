@@ -17,7 +17,15 @@
     "winterClothes": "Winter Clothes",
     "contactUs": "Contact Us",
     "privacyPolicy": "Privacy Policy",
-    "footerCopy": "@2025 Oasis of Zain. All rights reserved."
+    "footerCopy": "@2025 Oasis of Zain. All rights reserved.",
+    "quickLinks": "Quick links",
+    "products": "All products",
+    "sizeGuide": "Size guide",
+    "favorites": "Favorites",
+    "followUs": "Follow us",
+    "copy": "© {{year}} Wahat Al-Zain. All rights reserved.",
+    "backToTop": "Back to top",
+    "exchange": "Exchange policy"
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
@@ -140,14 +148,14 @@
     "eearch": "Find your model....",
     "search": "Find your model....",
     "btn1": "new account",
-    "btn2": "my account",
-    "greeting": "Hi, Mohammed",
-    "welcome": "Welcome to Wahat Al-Zain"
+    "btn2": "my account"
   },
   "landing": {
     "btn": "Shop Now",
     "title": "All your needs as a veiled woman... and all sizes are available at\n              Wahat Al Zain.",
-    "description": "   Shop with confidence... because you will always find your size at\n              Wahat Al Zain"
+    "description": "   Shop with confidence... because you will always find your size at\n              Wahat Al Zain",
+    "eyebrow": "New season collection",
+    "btn2": "Find your size"
   },
   "size": {
     "title": "We saved your measurements, your data has been saved successfully!",
@@ -193,7 +201,15 @@
     "title": "The latest distinctive pieces at Wahat Al Zain",
     "description": "Dresses, Islamic rosary clothes, the best place for veiled women",
     "head": "All available pieces:",
-    "headmob": "All clothes available"
+    "headmob": "All clothes available",
+    "products": "Products",
+    "clear": "Clear filters",
+    "results": "{{count}} products",
+    "searchFor": "Results for \"{{q}}\"",
+    "noResults": "No matching products - try changing the filters",
+    "showResults": "Show results",
+    "allCategories": "All categories",
+    "retry": "Try again"
   },
   "home": "Home",
   "filter by": "Filter By",
@@ -355,5 +371,15 @@
   "addSece": "Add Successfully\t",
   "shoppingRelacx": "Shop with confidence: Exchanges are available",
   "according to policy": "according to policy",
-  "confirm order": "confirm order"
+  "confirm order": "confirm order",
+  "perks": {
+    "sizes": "Sizes S to 12XL",
+    "sizesSub": "For every body type",
+    "shipping": "Fast delivery",
+    "shippingSub": "Across the UAE",
+    "returns": "Easy exchange",
+    "returnsSub": "Per our exchange policy",
+    "secure": "Secure payment",
+    "secureSub": "Your data fully protected"
+  }
 }

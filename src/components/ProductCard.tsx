@@ -1,9 +1,7 @@
-/* eslint-disable react-hooks/immutability */
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { useLocation } from "react-router-dom"
 import LikeButton from "./LikeButton"
 import { useState } from "react"
 import { useFavorite } from "@/hooks/useFavorite"
@@ -39,7 +37,6 @@ export default function ProductCard({
   isFavorite,
 }: product) {
   const { i18n } = useTranslation()
-  const location = useLocation()
   const { mutate } = useFavorite()
   const [liked, setLiked] = useState<boolean>(isFavorite)
   const { handleShowMessage } = useTost()
@@ -75,12 +72,9 @@ export default function ProductCard({
           <Link to={`/products/${id}`}>
             <div className="relative overflow-hidden sm:rounded-4xl rounded-2xl myShadow">
               <img
-                className={cn(
-                  "object-cover  sm:h-[339px] h-[125px]  sm:w-[339px]",
-                  location.pathname === "/" ? "w-[145px]" : "w-[120px]"
-                )}
+                className="aspect-[3/4] w-full object-cover transition-transform duration-500 hover:scale-105"
                 src={urlImg}
-                alt="img"
+                alt={discTitle}
               />
               <div className="absolute inset-0 bg-black/20"></div>
               <div

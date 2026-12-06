@@ -30,30 +30,6 @@ const menuItem =
 const iconBtn =
   "group/icon flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#fff1e6] active:scale-95"
 
-/** Avatar + "Hi, Mohammed" greeting. */
-function Greeting({ compact = false }: { compact?: boolean }) {
-  const { t, i18n } = useTranslation()
-  const initial = i18n.language === "ar" ? "م" : "M"
-  return (
-    <div className="flex items-center gap-2 select-none">
-      <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#FFB27D] to-[#FF6B2C] text-sm font-extrabold text-white shadow-md shadow-[#FF914C]/40">
-        {initial}
-        <span className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-[#fffcf9] bg-emerald-500" />
-      </span>
-      <div className="leading-tight">
-        <p className="bg-linear-to-r from-[#FF6B2C] to-[#c9732f] bg-clip-text text-[15px] font-extrabold text-transparent">
-          {t("header.greeting")}
-        </p>
-        {!compact && (
-          <p className="text-[11px] font-medium text-[#1A1A1A]/60">
-            {t("header.welcome")}
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
 export default function Header() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -190,9 +166,6 @@ export default function Header() {
             <Link to="/" aria-label={t("gotohome")} className="select-none transition-transform hover:scale-110">
               <img src={logoAlt} className="h-[22px] w-auto" alt="logo" />
             </Link>
-            <span className="bg-linear-to-r from-[#FF6B2C] to-[#c9732f] bg-clip-text text-sm font-extrabold text-transparent">
-              {t("header.greeting")}
-            </span>
           </div>
 
           <div className="flex items-center gap-1 sm:hidden">
@@ -210,10 +183,7 @@ export default function Header() {
                 sideOffset={12}
                 className="w-64 overflow-hidden rounded-2xl border-2 border-[#f3e0c8] bg-[#fffcf9] p-0 shadow-xl"
               >
-                <div className="bg-linear-to-br from-[#fff1e6] to-[#fffcf9] p-3">
-                  <Greeting />
-                </div>
-                <div className="border-y border-[#f3e0c8] p-3">{searchForm}</div>
+                <div className="border-b border-[#f3e0c8] p-3">{searchForm}</div>
                 <Link to="/favorite" onClick={close} className={menuItem}>
                   <img src={HeartIcon} alt="" className="size-5" />
                   {t("Go to Favorite page")}
@@ -266,9 +236,6 @@ export default function Header() {
           </div>
 
           <div className="hidden flex-1 items-center justify-end gap-3 sm:flex">
-            <div className="hidden lg:block">
-              <Greeting compact={scrolled} />
-            </div>
 
             {isLoggedIn ? (
               <Popover>
@@ -283,9 +250,6 @@ export default function Header() {
                   sideOffset={12}
                   className="w-56 overflow-hidden rounded-2xl border-2 border-[#f3e0c8] bg-[#fffcf9] p-0 shadow-xl"
                 >
-                  <div className="bg-linear-to-br from-[#fff1e6] to-[#fffcf9] p-3 lg:hidden">
-                    <Greeting />
-                  </div>
                   {accountLinks}
                 </PopoverContent>
               </Popover>

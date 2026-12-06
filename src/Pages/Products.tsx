@@ -1,510 +1,329 @@
-import AccordionComponent from "@/components/AccordionComponent"
+import { useMemo, useState } from "react"
+import { Link, useSearchParams } from "react-router-dom"
+import { useTranslation } from "react-i18next"
+import { ChevronRight, SlidersHorizontal, X } from "lucide-react"
 import ProductCard from "@/components/ProductCard"
 import { Button } from "@/components/ui/button"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { useCategories } from "@/hooks/useCategories"
 import { useProducts } from "@/hooks/useProducts"
+import { useSizing } from "@/hooks/useSizeing"
 import { cn } from "@/lib/utils"
-import { useEffect, useState } from "react"
-import { useTranslation } from "react-i18next"
-import { Link } from "react-router-dom"
 import shoppingImg from "../assets/landingShoppingPage.svg"
 import likeIcon from "../assets/like.svg"
-import arrow from "../assets/Vector 110.svg"
-import filter from "../assets/Vector.svg"
-import { useSizing } from "@/hooks/useSizeing"
-import DeterminationSize from "@/components/DeterminationSize"
-// import { useSearchParams } from "react-router-dom"
+
+const toNumber = (v: string | null) => {
+  const n = Number(v)
+  return v && Number.isInteger(n) && n > 0 ? n : undefined
+}
+
+const chip =
+  "cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-200"
+const chipOn = "border-[#FF914C] bg-[#FF914C] text-white shadow-md shadow-[#FF914C]/30"
+const chipOff =
+  "border-[#e3d3bf] bg-white text-[#1A1A1A] hover:border-[#FF914C] hover:text-[#FF914C]"
 
 export default function Products() {
-  const [open, setOpen] = useState<boolean>(true)
-  const { t, i18n } = useTranslation()
-  // const [searchParams, setSearchParams] = useSearchParams()
+  const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const [selected, setSelected] = useState<number | undefined>(undefined)
-  const [selectedSize, setSelectedSize] = useState<number | undefined>(
-    undefined,
+  // Filters live in the URL (?category=2&size=3&plus=1&search=abaya) so they can be
+  // shared, bookmarked and used in marketing links.
+  const category = toNumber(params.get("category"))
+  const size = toNumber(params.get("size"))
+  const plus = params.get("plus") === "1"
+  const search = params.get("search")?.trim() ?? ""
+
+  const setParam = (key: string, value?: string | number | false) => {
+    const next = new URLSearchParams(params)
+    if (value === undefined || value === false || value === "") next.delete(key)
+    else next.set(key, String(value))
+    setParams(next, { replace: true })
+  }
+  const clearAll = () => setParams({}, { replace: true })
+  const hasFilters = Boolean(category || size || plus || search)
+
+  const categories = useCategories()
+  const sizes = useSizing()
+  const products = useProducts(category, size, plus || undefined)
+
+  // The API has no search param yet -> filter by name on the client.
+  const visible = useMemo(() => {
+    const list = products.data ?? []
+    if (!search) return list
+    const q = search.toLowerCase()
+    return list.filter((p) =>
+      `${p.product_name} ${p.name}`.toLowerCase().includes(q),
+    )
+  }, [products.data, search])
+
+  const filters = (
+    <div className="space-y-2">
+      <Accordion type="multiple" defaultValue={["cat", "size"]}>
+        <AccordionItem value="cat" className="border-[#ead9c4]">
+          <AccordionTrigger className="cursor-pointer text-lg font-semibold data-[state=open]:text-[#FF914C]">
+            {t("Our available items")}
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setParam("category")}
+                className={cn(chip, !category ? chipOn : chipOff)}
+              >
+                {t("shopping.allCategories")}
+              </button>
+              {categories.data?.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={category === c.id}
+                  onClick={() => setParam("category", c.id)}
+                  className={cn(chip, category === c.id ? chipOn : chipOff)}
+                >
+                  {c.name}
+                </button>
+              ))}
+              {categories.isLoading &&
+                Array.from({ length: 4 }).map((_, i) => (
+                  <span key={i} className="h-8 w-20 animate-pulse rounded-full bg-neutral-200" />
+                ))}
+            </div>
+            {categories.isError && (
+              <p className="mt-2 text-sm text-red-600">{t("error")}</p>
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="size" className="border-[#ead9c4]">
+          <AccordionTrigger className="cursor-pointer text-lg font-semibold data-[state=open]:text-[#FF914C]">
+            {t("Dimensions for weights")}
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="flex flex-wrap gap-2">
+              {sizes.data?.map((s) =>
+                s.code === "free-size" ? (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setParam("size")}
+                    className={cn(chip, !size ? chipOn : chipOff)}
+                  >
+                    {t("free_size")}
+                  </button>
+                ) : (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={size === s.id}
+                    onClick={() => setParam("size", s.id)}
+                    className={cn(chip, size === s.id ? chipOn : chipOff)}
+                  >
+                    {s.code}
+                    <span className="ms-1 text-xs opacity-70">({s.weight})</span>
+                  </button>
+                ),
+              )}
+              {sizes.isLoading &&
+                Array.from({ length: 5 }).map((_, i) => (
+                  <span key={i} className="h-8 w-14 animate-pulse rounded-full bg-neutral-200" />
+                ))}
+            </div>
+            {sizes.isError && <p className="mt-2 text-sm text-red-600">{t("error")}</p>}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl px-1 py-2 text-lg font-medium">
+        <input
+          type="checkbox"
+          checked={plus}
+          onChange={(e) => setParam("plus", e.target.checked && "1")}
+          className="size-5 cursor-pointer accent-[#FF914C] shadow-none!"
+        />
+        {t("plus size")}
+      </label>
+
+      <div className="rounded-2xl bg-linear-to-br from-[#fff1e6] to-[#fffcf9] p-4">
+        <p className="mb-3 text-sm font-semibold">
+          {t("Now you can know your exact size easily")}
+        </p>
+        <Button
+          asChild
+          className="h-10 w-full rounded-full bg-[#FF914C] font-medium text-white shadow-md shadow-[#FF914C]/30 hover:bg-[#f57f35]"
+        >
+          <Link to="/sizing">{t("Add my size")}</Link>
+        </Button>
+      </div>
+
+      {hasFilters && (
+        <Button
+          variant="outline"
+          onClick={clearAll}
+          className="h-10 w-full cursor-pointer rounded-full border-[#e3d3bf] text-[#1A1A1A] hover:border-[#FF914C] hover:text-[#FF914C]"
+        >
+          <X className="size-4" />
+          {t("shopping.clear")}
+        </Button>
+      )}
+    </div>
   )
-  const [determine, setDetermine] = useState<boolean>(true)
-  const [hasPlusSize, setHasPlusSize] = useState<boolean>(false)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOpen(false)
-  }, [])
 
-  const {
-    data: categories,
-    isLoading: categoriesLoading,
-    error: categoriesError,
-  } = useCategories()
-
-  const {
-    data: products,
-    isLoading: productsLoading,
-    error: productsError,
-  } = useProducts(selected, selectedSize, hasPlusSize)
-  const { data: sizing, status: sizingStatus } = useSizing()
+  let content
+  if (products.isLoading) {
+    content = (
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-neutral-200" />
+        ))}
+      </div>
+    )
+  } else if (products.isError) {
+    content = (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+        <p className="font-semibold text-red-700">{t("error")}</p>
+        <Button
+          onClick={() => products.refetch()}
+          className="mt-4 cursor-pointer rounded-full bg-[#FF914C] hover:bg-[#f57f35]"
+        >
+          {t("shopping.retry")}
+        </Button>
+      </div>
+    )
+  } else if (visible.length === 0) {
+    content = (
+      <div className="rounded-2xl border border-dashed border-[#e3d3bf] p-10 text-center">
+        <p className="text-lg font-semibold text-[#1A1A1A]/70">
+          {plus
+            ? t("There is no products with plus size")
+            : size
+              ? t("There is no products in this size")
+              : category
+                ? t("There Are No Products In This Category")
+                : t("shopping.noResults")}
+        </p>
+        {hasFilters && (
+          <Button
+            variant="outline"
+            onClick={clearAll}
+            className="mt-4 cursor-pointer rounded-full"
+          >
+            {t("shopping.clear")}
+          </Button>
+        )}
+      </div>
+    )
+  } else {
+    content = (
+      <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
+        {visible.map((item) => (
+          <ProductCard
+            key={item.id}
+            id={item.id}
+            isPlus={item.has_plus_size}
+            newPrice={item.price + " " + t("usa")}
+            oldPrice={t("shop.content.oldPrice")}
+            colors={t("shop.content.colors")}
+            urlImg={item.main_image_url}
+            plusSize={t("shop.content.headTitle")}
+            rate={t("shop.content.headNot")}
+            btnTitle={t("shop.content.btn")}
+            iconUrl={likeIcon}
+            discTitle={item.product_name}
+            isFavorite={item.is_favorite}
+          />
+        ))}
+      </div>
+    )
+  }
 
   return (
     <>
-      <div className="z-0">
-        <img
-          className="object-cover w-full h-full"
-          src={shoppingImg}
-          alt="landingShoppingPage"
-        />
-      </div>
-      <div className="container">
-        <div className="sm:block hidden absolute md:top-[100px] md:transform-[translateX(-50%)] md:w-full  lg:top-[40%] left-[50%] lg:transform-[translate(-50%,-40%)]">
-          <h1 className=" text-center  text-[#FFFCF9] text-[50px] font-bold lg:min-w-[1000px]">
-            {t("shopping.title")}
-          </h1>
-          <p className="text-center text-[#FFFCF9] text-[30px] font-medium">
-            {t("shopping.description")}
-          </p>
+      {/* Hero */}
+      <section className="container mx-auto mt-4 px-4">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl">
+          <img
+            src={shoppingImg}
+            alt=""
+            className="h-[180px] w-full object-cover sm:h-[360px]"
+          />
+          <div className="absolute inset-0 bg-black/30" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-[#FFFCF9]">
+            <h1 className="text-xl font-bold sm:text-[44px]">{t("shopping.title")}</h1>
+            <p className="mt-2 text-sm font-medium sm:mt-4 sm:text-2xl">
+              {t("shopping.description")}
+            </p>
+          </div>
         </div>
-        <div
-          className={cn(
-            "flex gap-1  items-center",
-            i18n.language == "ar"
-              ? "justify-start flex-row-reverse"
-              : "justify-start",
-          )}
-        >
-          <Link to={"/"}>
-            <h2 className="text-[#1a1a1a9d] text-[24px] font-medium cursor-pointer">
-              Home
-            </h2>
+      </section>
+
+      <div className="container mx-auto px-4 pb-20">
+        {/* Breadcrumb */}
+        <nav aria-label="breadcrumb" className="my-6 flex items-center gap-1 text-base sm:text-lg">
+          <Link to="/" className="text-[#1A1A1A]/60 transition-colors hover:text-[#FF914C]">
+            {t("home")}
           </Link>
-          <img src={arrow} alt="arrow icon" />
-          <h2 className="text-[24px] font-bold">Products</h2>
-        </div>
-        <div className=" hidden sm:flex items-start justify-center sm:flex-row flex-col-reverse ">
-          <div className="sm:flex-3/4">
-            <h1 className="mb-3 font-bold text-[35px]">{t("shopping.head")}</h1>
+          <ChevronRight className="size-4 text-[#1A1A1A]/40 rtl:rotate-180" />
+          <span className="font-bold">{t("shopping.products")}</span>
+        </nav>
 
-            <div className="flex gap-3 flex-wrap ">
-              {products?.map((item) => {
-                return (
-                  <div key={item.id}>
-                    <ProductCard
-                      isPlus={item.has_plus_size}
-                      newPrice={t("usa") + "" + item.price}
-                      oldPrice={t("shop.content.oldPrice")}
-                      colors={t("shop.content.colors")}
-                      urlImg={item.main_image_url}
-                      plusSize={t("shop.content.headTitle")}
-                      rate={t("shop.content.headNot")}
-                      btnTitle={t("shop.content.btn")}
-                      iconUrl={likeIcon}
-                      discTitle={item.product_name}
-                      id={item.id}
-                      isFavorite={item.is_favorite}
-                    />
-                  </div>
-                )
-              })}
-              {productsLoading ? (
-                <div className="font-bold text-4xl text-center mt-10 animate-pulse ">
-                  {t("loading")}...
-                </div>
-              ) : null}
-              {productsError ? (
-                <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                  {t("error")}
-                </div>
-              ) : null}
-              {sizingStatus === "success" &&
-              products?.length === 0 &&
-              !hasPlusSize ? (
-                <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                  {t("There is no products in this size")}
-                </div>
-              ) : null}
-              {products?.length === 0 && hasPlusSize ? (
-                <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                  {t("There is no products with plus size")}
-                </div>
-              ) : null}
+        <div className="flex flex-col gap-8 lg:flex-row">
+          {/* Sidebar (desktop) */}
+          <aside className="hidden w-72 shrink-0 lg:block">
+            <div className="sticky top-28 rounded-3xl border border-[#f2dfc7] bg-white/60 p-5">
+              <h2 className="mb-2 flex items-center gap-2 text-xl font-bold">
+                <SlidersHorizontal className="size-5 text-[#FF914C]" />
+                {t("filter by")}
+              </h2>
+              {filters}
             </div>
-          </div>
-          <div className="sm:flex-1/4">
-            <div className="mt-7 flex justify-between items-center">
-              <h2 className="text-[24px] font-bold">{t("filter by")}</h2>
-              <img src={filter} alt="filterIcon" />
-            </div>
-            <div className="border-b border-[#1a1a1a]">
-              <AccordionComponent
-                open={true}
-                title={t("Our available items")}
-                description={
-                  <div>
-                    {categories?.map((item) => {
-                      return (
-                        <label
-                          key={item.id}
-                          className="cursor-pointer flex gap-2 items-center "
-                        >
-                          <input
-                            checked={selected === item.id}
-                            onChange={() => {
-                              setSelected(item.id)
-                            }}
-                            type="radio"
-                            className=" bg-[#fffcf9]! shadow-none! rounded-[opx]!"
-                          />
-                          <h3 className="text-[14px] font-medium">
-                            {t(item.name)}
-                          </h3>
-                        </label>
-                      )
-                    })}
-                    {categoriesLoading ? (
-                      <div className="font-bold animate-pulse text-red-600 text-xl">
-                        {t("loading")}...
-                      </div>
-                    ) : null}
-                    {categoriesError ? (
-                      <div className="font-bold animate-pulse text-red-600 text-[20px]!">
-                        {t("error")}
-                      </div>
-                    ) : null}
-                    <Button
-                      onClick={() => {
-                        setSelected(undefined)
-                      }}
-                      className="myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                      variant={"default"}
-                    >
-                      {t("all products")}
-                    </Button>
-                  </div>
-                }
-              />
-            </div>
-            <div className="border-b border-[#1a1a1a]">
-              <AccordionComponent
-                open={true}
-                title={t("Determine your exact size")}
-                description={
-                  <>
-                    {determine ? (
-                      <>
-                        <h3 className="text-[12px] font-semibold mb-3">
-                          {t("Now you can know your exact size easily")}
-                        </h3>
-                        <Button
-                          onClick={() => {
-                            setDetermine(false)
-                          }}
-                          className=" myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                          variant={"default"}
-                        >
-                          {t("Add my size")}
-                        </Button>
-                      </>
-                    ) : (
-                      <DeterminationSize />
-                    )}
-                  </>
-                }
-              />
-            </div>
-            <div className="border-b  border-[#1a1a1a]">
-              <AccordionComponent
-                open={true}
-                title={t("Dimensions for weights")}
-                description={
-                  <div>
-                    {sizing?.map((item) => {
-                      return (
-                        <div key={item.id}>
-                          {item.code === "free-size" ? (
-                            <Button
-                              onClick={() => {
-                                setSelectedSize(undefined)
-                              }}
-                              className="myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                              variant={"default"}
-                            >
-                              {t("free_size")}
-                            </Button>
-                          ) : (
-                            <label
-                              key={item.id}
-                              className="cursor-pointer flex gap-2 items-center "
-                            >
-                              <input
-                                checked={selectedSize === item.id}
-                                onChange={() => {
-                                  setSelectedSize(item.id)
-                                }}
-                                type="radio"
-                                className=" bg-[#fffcf9]! shadow-none! rounded-[opx]!"
-                              />
-                              <div className="text-[14px] font-medium">
-                                {item.code} ({item.weight})
-                              </div>
-                            </label>
-                          )}
-                        </div>
-                      )
-                    })}
-                    {sizingStatus === "pending" ? (
-                      <div className="font-bold text-xl text-center animate-pulse ">
-                        {t("loading")}...
-                      </div>
-                    ) : null}
-                    {sizingStatus === "error" ? (
-                      <div className="font-bold text-xl text-center  text-red-600 ">
-                        {t("error")}
-                      </div>
-                    ) : null}
-                  </div>
-                }
-              />
-            </div>
-            <div className="flex gap-2 items-center ">
-              <input
-                checked={hasPlusSize}
-                onChange={(e) => {
-                  setHasPlusSize(e.target.checked)
-                }}
-                type="checkbox"
-                className="cursor-pointer bg-[#fffcf9]! shadow-none!"
-              />
-              <h3 id="plus" className="text-[20px] font-medium">
-                {t("plus size")}
-              </h3>
-            </div>
-            <div className="flex gap-2 items-center ">
-              <input
-                type="checkbox"
-                className="cursor-pointer bg-[#fffcf9]! shadow-none!"
-              />
-              <h3 className="text-[20px] font-medium">
-                {t("our exclusive offers")}
-              </h3>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="container flex flex-col sm:hidden">
-        <div className={cn("mt-7")}>
-          <AccordionComponent
-            title={
-              <div className="  w-full flex items-baseline  justify-between  ">
-                <div>
-                  <h1 className="mb-3  text-[16px] font-semibold">
-                    {t("shopping.headmob")}
-                  </h1>
-                </div>
+          </aside>
 
-                <div className="flex gap-1 justify-center items-center ">
-                  <h2 className="text-[16px] font-medium">{t("filter by")}</h2>
-                  <img className="w-5!" src={filter} alt="filterIcon" />
-                </div>
+          <main className="min-w-0 flex-1">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold sm:text-3xl">
+                  {search ? t("shopping.searchFor", { q: search }) : t("shopping.head")}
+                </h2>
+                {products.isSuccess && (
+                  <p className="mt-1 text-sm text-[#1A1A1A]/60">
+                    {t("shopping.results", { count: visible.length })}
+                  </p>
+                )}
               </div>
-            }
-            open={open}
-            description={
-              <div className="mb-20">
-                <div className="border-b border-[#1a1a1a]">
-                  <AccordionComponent
-                    open={true}
-                    title={t("Our available items")}
-                    description={
-                      <div>
-                        <div>
-                          {categories?.map((item) => {
-                            return (
-                              <label
-                                key={item.id}
-                                className="cursor-pointer flex gap-2 items-center "
-                              >
-                                <input
-                                  checked={selected === item.id}
-                                  onChange={() => {
-                                    setSelected(item.id)
-                                  }}
-                                  type="radio"
-                                  className=" bg-[#fffcf9]! shadow-none! rounded-[opx]!"
-                                />
-                                <h3 className="text-[14px] font-medium">
-                                  {t(item.name)}
-                                </h3>
-                              </label>
-                            )
-                          })}
-                          {categoriesLoading ? (
-                            <div className="font-bold animate-pulse text-red-600 text-xl">
-                              {t("loading")}...
-                            </div>
-                          ) : null}
-                          {categoriesError ? (
-                            <div className="font-bold animate-pulse text-red-600 text-[20px]!">
-                              {t("error")}
-                            </div>
-                          ) : null}
-                          <Button
-                            onClick={() => {
-                              setSelected(undefined)
-                            }}
-                            className="myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                            variant={"default"}
-                          >
-                            {t("all products")}
-                          </Button>
-                        </div>
-                      </div>
-                    }
-                  />
-                </div>
-                <div className="border-b border-[#1a1a1a]">
-                  <AccordionComponent
-                    open={true}
-                    title={t("Determine your exact size")}
-                    description={
-                      <div>
-                        <h3 className="text-[12px] font-semibold mb-3">
-                          {t("Now you can know your exact size easily")}
-                        </h3>
-                        <Button
-                          className="myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                          variant={"default"}
-                        >
-                          {t("Add my size")}
-                        </Button>
-                      </div>
-                    }
-                  />
-                </div>
-                <div className="border-b border-[#1a1a1a]">
-                  <AccordionComponent
-                    open={true}
-                    title={t("Dimensions for weights")}
-                    description={
-                      <div>
-                        {sizing?.map((item) => {
-                          return (
-                            <div key={item.id}>
-                              {item.code === "free-size" ? (
-                                <Button
-                                  onClick={() => {
-                                    setSelectedSize(undefined)
-                                  }}
-                                  className="myShadow rounded-[26px] block m-auto text-center hover:bg-[#ff914c] bg-[#FF914C] cursor-pointer text-[14px] font-medium"
-                                  variant={"default"}
-                                >
-                                  {t("free_size")}
-                                </Button>
-                              ) : (
-                                <label
-                                  key={item.id}
-                                  className="cursor-pointer flex gap-2 items-center "
-                                >
-                                  <input
-                                    checked={selectedSize === item.id}
-                                    onChange={() => {
-                                      setSelectedSize(item.id)
-                                    }}
-                                    type="radio"
-                                    className=" bg-[#fffcf9]! shadow-none! rounded-[opx]!"
-                                  />
-                                  <div className="text-[14px] font-medium">
-                                    {item.code} ({item.weight})
-                                  </div>
-                                </label>
-                              )}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    }
-                  />
-                </div>
-                <div className="flex my-3 gap-2 items-center ">
-                  <div className="flex gap-2 items-center ">
-                    <input
-                      checked={hasPlusSize}
-                      onChange={(e) => {
-                        setHasPlusSize(e.target.checked)
-                      }}
-                      type="checkbox"
-                      className="cursor-pointer bg-[#fffcf9]! shadow-none!"
-                    />
-                    <h3 id="plus" className="text-[20px] font-medium">
-                      {t("plus size")}
-                    </h3>
-                  </div>
-                </div>
-                <div className="flex my-3 gap-2 items-center ">
-                  <input
-                    type="checkbox"
-                    className="cursor-pointer bg-[#fffcf9]! shadow-none!"
-                  />
-                  <h3 className="text-[20px] font-medium">
-                    {t("our exclusive offers")}
-                  </h3>
-                </div>
+              <Button
+                variant="outline"
+                onClick={() => setFiltersOpen((o) => !o)}
+                aria-expanded={filtersOpen}
+                className="cursor-pointer rounded-full border-[#e3d3bf] lg:hidden"
+              >
+                <SlidersHorizontal className="size-4 text-[#FF914C]" />
+                {t("filter by")}
+                {hasFilters && <span className="size-2 rounded-full bg-[#FF914C]" />}
+              </Button>
+            </div>
+
+            {/* Filters (mobile / tablet) */}
+            {filtersOpen && (
+              <div className="mb-6 rounded-3xl border border-[#f2dfc7] bg-white/60 p-4 animate-in fade-in slide-in-from-top-2 lg:hidden">
+                {filters}
                 <Button
-                  onClick={() => {
-                    setOpen(false)
-                  }}
-                  className="bg-[#ff914c] text-[15px] font-normal my-2 myShadow w-full"
+                  onClick={() => setFiltersOpen(false)}
+                  className="mt-3 h-11 w-full cursor-pointer rounded-full bg-[#FF914C] hover:bg-[#f57f35]"
                 >
-                  {t("Filter Now")}
+                  {t("shopping.showResults")}
                 </Button>
               </div>
-            }
-            onToggle={(value) => {
-              setOpen(value)
-            }}
-          />
-        </div>
-        <div className={cn("mb-20", open ? "hidden" : "flex")}>
-          <div className="flex gap-1.5 flex-wrap ">
-            {products?.map((item) => {
-              return (
-                <div key={item.id}>
-                  <ProductCard
-                    isPlus={item.has_plus_size}
-                    newPrice={t(item.price)}
-                    oldPrice={t("shop.content.oldPrice")}
-                    colors={t("shop.content.colors")}
-                    urlImg={item.main_image_url}
-                    plusSize={t("shop.content.headTitle")}
-                    rate={t("shop.content.headNot")}
-                    btnTitle={t("shop.content.btn")}
-                    iconUrl={likeIcon}
-                    discTitle={t(item.product_name)}
-                    isFavorite={item.is_favorite}
-                  />
-                </div>
-              )
-            })}
-            {productsLoading ? (
-              <div className="font-bold text-4xl text-center mt-10 animate-pulse ">
-                {t("loading")}...
-              </div>
-            ) : null}
-            {productsError ? (
-              <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                {t("error")}
-              </div>
-            ) : null}
-            {sizingStatus === "success" &&
-            products?.length === 0 &&
-            !hasPlusSize ? (
-              <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                {t("There is no products in this size")}
-              </div>
-            ) : null}
-            {products?.length === 0 && hasPlusSize ? (
-              <div className="font-bold text-4xl text-center my-10 text-red-600 ">
-                {t("There is no products with plus size")}
-              </div>
-            ) : null}
-          </div>
+            )}
+
+            {content}
+          </main>
         </div>
       </div>
     </>
